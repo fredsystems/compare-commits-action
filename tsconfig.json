@@ -10,6 +10,7 @@
     "sourceMap": true,
     "experimentalDecorators": true,
     "pretty": true,
+    "rewriteRelativeImportExtensions": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitAny": true,
     "noImplicitReturns": true,

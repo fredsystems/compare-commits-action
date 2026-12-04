@@ -9,6 +9,7 @@
     "format": "prettier --write .",
     "format-check": "prettier --check .",
     "package": "ncc build --source-map --no-source-map-register --license licenses.txt --target es2019",
+    "test": "node --test src/*.test.ts",
     "all": "npm run build && npm run format-check && npm run package"
   },
   "repository": {
@@ -29,20 +30,17 @@
   "dependencies": {
     "@actions/core": "3.0.1",
     "@octokit/rest": "22.0.1",
-    "markdown-table": "3.0.4",
-    "tunnel": "0.0.6"
+    "markdown-table": "3.1.0"
   },
   "devDependencies": {
-    "@semantic-release/changelog": "7.0.0",
     "@semantic-release/commit-analyzer": "13.0.1",
-    "@semantic-release/git": "11.0.1",
-    "@semantic-release/npm": "13.2.0",
+    "@semantic-release/github": "12.0.11",
     "@semantic-release/release-notes-generator": "14.1.1",
-    "@types/node": "25.9.8",
+    "@types/node": "24.19.4",
     "@vercel/ncc": "0.45.0",
-    "js-yaml": "5.4.2",
-    "prettier": "3.9.9",
-    "semantic-release": "25.0.9",
+    "js-yaml": "5.5.0",
+    "prettier": "3.10.2",
+    "semantic-release": "26.0.1",
     "typescript": "7.0.2"
   },
   "release": {
@@ -52,22 +50,12 @@
     "plugins": [
       "@semantic-release/commit-analyzer",
       "@semantic-release/release-notes-generator",
-      "@semantic-release/changelog",
       [
         "@semantic-release/github",
         {
-          "successComment": false
-        }
-      ],
-      [
-        "@semantic-release/git",
-        {
-          "assets": [
-            "dist/*",
-            "package.json",
-            "package-lock.json",
-            "CHANGELOG.md"
-          ]
+          "successComment": false,
+          "failComment": false,
+          "releasedLabels": false
         }
       ]
     ]
