@@ -5,7 +5,7 @@ on:
   merge_group:
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
+  group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
   build-and-check:
@@ -48,9 +48,10 @@ jobs:
             set -euxo pipefail
             npm run build
             npm run package
-            # Intent-to-add, so a new untracked file in dist/ shows in the diff too.
+            # Intent-to-add, then diff against HEAD: catches new, changed and
+            # deleted files (a plain diff misses the deletion -N stages).
             git add --intent-to-add -- dist/
-            if ! git diff --exit-code -- dist/; then
+            if ! git diff --exit-code HEAD -- dist/; then
               echo "::error::dist/ is stale. Run npm run build && npm run package and commit the result." >&2
               exit 1
             fi
