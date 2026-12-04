@@ -73,12 +73,23 @@ jobs:
           repo: compare-commits-action
           basehead: v6.0.1...v6.0.2
           token: ${{ github.token }}
+          max-output-length: "400"
+
+      - name: Integration test -- limit smaller than the header
+        id: compare-tiny
+        uses: ./
+        with:
+          owner: fredsystems
+          repo: compare-commits-action
+          basehead: v6.0.1...v6.0.2
+          token: ${{ github.token }}
           max-output-length: "50"
 
       - name: Assert integration test outputs
         env:
           FULL_TABLE: ${{ steps.compare-full.outputs.differences }}
           TRUNCATED_TABLE: ${{ steps.compare-truncated.outputs.differences }}
+          TINY_TABLE: ${{ steps.compare-tiny.outputs.differences }}
         run: |
           set -euxo pipefail
 
@@ -90,4 +101,10 @@ jobs:
             echo "$FULL_TABLE" | grep -Fq "$short"
           done
 
+          echo "$TRUNCATED_TABLE" | grep -Fq '| Commit'
           echo "$TRUNCATED_TABLE" | grep -Fq '(truncated)*'
+          [ "${#TRUNCATED_TABLE}" -le 400 ]
+
+          # Smaller than even the header row: the one-line summary, cut to fit.
+          [ "${#TINY_TABLE}" -le 50 ]
+          case "$TINY_TABLE" in "*3 commits (table omitted"*) ;; *) exit 1 ;; esac

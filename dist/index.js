@@ -36637,7 +36637,19 @@ function renderTable(lines, maxOutputLength) {
         ? `\n\n*... and ${omitted} more commit${omitted === 1 ? "" : "s"} (truncated)*`
         : "";
     const table = markdownTable(finalSlice) + suffix;
-    return { table, truncated: true, originalLength };
+    if (table.length <= maxOutputLength) {
+        return { table, truncated: true, originalLength };
+    }
+    // Even the header row plus the "... more commits" line is longer than the
+    // limit (the search never goes below the header). Fall back to a one-line
+    // summary, cut to the limit as a last resort, so the output never exceeds
+    // maxOutputLength.
+    const summary = `*${totalCommits} commit${totalCommits === 1 ? "" : "s"} (table omitted: longer than max-output-length)*`;
+    return {
+        table: summary.slice(0, Math.max(0, maxOutputLength)),
+        truncated: true,
+        originalLength,
+    };
 }
 //# sourceMappingURL=table.js.map
 ;// CONCATENATED MODULE: ./lib/main.js

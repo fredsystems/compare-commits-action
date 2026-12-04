@@ -224,3 +224,48 @@ test("singular '1 more commit' when exactly one commit is omitted", () => {
   assert.ok(table.endsWith("\n\n*... and 1 more commit (truncated)*"));
   assert.ok(table.length <= 710);
 });
+
+test("the output never exceeds maxOutputLength, for any limit", () => {
+  const full = renderTable(renderLines, Number.MAX_SAFE_INTEGER).table;
+  for (let max = 0; max <= full.length + 5; max++) {
+    const { table, truncated } = renderTable(renderLines, max);
+    assert.ok(
+      table.length <= max,
+      `max-output-length ${max} produced ${table.length} characters`,
+    );
+    assert.equal(truncated, max < full.length, `truncated flag at ${max}`);
+  }
+});
+
+test("keeps the header row whenever the header and the summary line fit", () => {
+  // The smallest table that keeps rows: the header plus "... and 10 more".
+  const headerOnly = renderTable([["Commit", "Message"]], 10_000).table;
+  const smallest = `${headerOnly}\n\n*... and 10 more commits (truncated)*`;
+  const { table } = renderTable(renderLines, smallest.length);
+  assert.equal(table, smallest);
+});
+
+test("falls back to a one-line summary when not even the header fits", () => {
+  const summary = "*10 commits (table omitted: longer than max-output-length)*";
+  const headerOnly = renderTable([["Commit", "Message"]], 10_000).table;
+  const smallest = `${headerOnly}\n\n*... and 10 more commits (truncated)*`;
+  assert.ok(summary.length < smallest.length - 1);
+
+  const { table, truncated } = renderTable(renderLines, smallest.length - 1);
+  assert.equal(truncated, true);
+  assert.equal(table, summary);
+});
+
+test("cuts the summary itself when the limit is smaller than it", () => {
+  const { table } = renderTable(renderLines, 12);
+  assert.equal(table, "*10 commits ");
+  assert.equal(renderTable(renderLines, 0).table, "");
+});
+
+test("singular summary for a single commit", () => {
+  const oneCommit = [makeRenderLine(0), ["Commit", "Message"]];
+  assert.equal(
+    renderTable(oneCommit, 70).table,
+    "*1 commit (table omitted: longer than max-output-length)*",
+  );
+});
