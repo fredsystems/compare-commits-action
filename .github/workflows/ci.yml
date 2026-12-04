@@ -48,6 +48,8 @@ jobs:
             set -euxo pipefail
             npm run build
             npm run package
+            # Intent-to-add, so a new untracked file in dist/ shows in the diff too.
+            git add --intent-to-add -- dist/
             if ! git diff --exit-code -- dist/; then
               echo "::error::dist/ is stale. Run npm run build && npm run package and commit the result." >&2
               exit 1
