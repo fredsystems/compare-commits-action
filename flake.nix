@@ -2,8 +2,6 @@
   description = "Compare a range of commits in GitHub Actions";
 
   inputs = {
-    flake-utils.url = "github:numtide/flake-utils";
-
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable-small";
 
     precommit-base = {
@@ -15,16 +13,16 @@
   outputs =
     {
       nixpkgs,
-      flake-utils,
       precommit-base,
       ...
     }:
-    flake-utils.lib.eachDefaultSystem (
-      system:
-      let
-        pkgs = nixpkgs.legacyPackages.${system};
+    let
+      inherit (nixpkgs) lib;
+      forAllSystems = lib.genAttrs precommit-base.lib.supportedSystems;
 
-        precommitCheck = precommit-base.lib.mkCheck {
+      precommitCheckFor =
+        system:
+        precommit-base.lib.mkCheck {
           inherit system;
           src = ./.;
 
@@ -38,33 +36,43 @@
             enableBiome = true;
             enableTsc = true;
             tsConfig = "tsconfig.json";
+            # The project's own tsc: npm owns TypeScript, and the dev shell
+            # runs `npm install` before CI's `pre-commit run`.
+            tscCommand = "node_modules/.bin/tsc";
           };
         };
-      in
-      {
-        checks = {
-          pre-commit-check = precommitCheck;
-        };
+    in
+    {
+      checks = forAllSystems (system: {
+        pre-commit-check = precommitCheckFor system;
+      });
 
-        devShell = pkgs.mkShell {
-          name = "compare-commits-action";
-          buildInputs =
-            precommitCheck.enabledPackages
-            ++ (with pkgs; [
-              typescript
-              fd
-              git
-              nodejs_24
-              npm-check
-            ]);
+      devShells = forAllSystems (
+        system:
+        let
+          pkgs = nixpkgs.legacyPackages.${system};
+          precommitCheck = precommitCheckFor system;
+        in
+        {
+          default = pkgs.mkShell {
+            name = "compare-commits-action";
+            buildInputs =
+              precommitCheck.enabledPackages
+              ++ (with pkgs; [
+                fd
+                git
+                nodejs_24
+                npm-check
+              ]);
 
-          # npm forces output that can't possibly be useful to stdout so redirect
-          # stdout to stderr
-          shellHook = ''
-            ${precommitCheck.shellHook}
-            npm install --no-fund 1>&2
-          '';
-        };
-      }
-    );
+            # npm forces output that can't possibly be useful to stdout so redirect
+            # stdout to stderr
+            shellHook = ''
+              ${precommitCheck.shellHook}
+              npm install --no-fund 1>&2
+            '';
+          };
+        }
+      );
+    };
 }
