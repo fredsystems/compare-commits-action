@@ -1,3 +1,6 @@
+> Release notes for later versions are published on the
+> [GitHub Releases page](https://github.com/fredsystems/compare-commits-action/releases).
+
 ## [5.0.42](https://github.com/cpcloud/compare-commits-action/compare/v5.0.41...v5.0.42) (2024-10-22)
 
 

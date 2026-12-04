@@ -13,13 +13,13 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       # --- Install Nix via Determinate Systems ---
       - name: Set up Determinate Nix
-        uses: DeterminateSystems/determinate-nix-action@4d65ea9cab522b6d9f29a170aed23ededc1b27af # v3
+        uses: DeterminateSystems/determinate-nix-action@4b040423529d49b1a19ba918742e0aa9aa95031a # v3.24.3
 
       - name: Use Determinate Cache
         uses: DeterminateSystems/magic-nix-cache-action@84c0677f58dcedf3b91f8223ce36a9ea5b3c84b7 # v15
@@ -34,3 +34,60 @@ jobs:
             set -euxo pipefail
             pre-commit run --all-files
           '
+
+      - name: Run unit tests
+        run: |
+          nix develop --impure --command bash -e -c '
+            set -euxo pipefail
+            npm test
+          '
+
+      - name: Verify dist/ is up to date
+        run: |
+          nix develop --impure --command bash -e -c '
+            set -euxo pipefail
+            npm run build
+            npm run package
+            if ! git diff --exit-code -- dist/; then
+              echo "::error::dist/ is stale. Run npm run build && npm run package and commit the result." >&2
+              exit 1
+            fi
+          '
+
+      # --- Integration tests: exercise the committed dist/ bundle, which is
+      # --- what callers of this action actually run.
+      - name: Integration test -- full range
+        id: compare-full
+        uses: ./
+        with:
+          owner: fredsystems
+          repo: compare-commits-action
+          basehead: v6.0.1...v6.0.2
+          token: ${{ github.token }}
+
+      - name: Integration test -- truncated range
+        id: compare-truncated
+        uses: ./
+        with:
+          owner: fredsystems
+          repo: compare-commits-action
+          basehead: v6.0.1...v6.0.2
+          token: ${{ github.token }}
+          max-output-length: "50"
+
+      - name: Assert integration test outputs
+        env:
+          FULL_TABLE: ${{ steps.compare-full.outputs.differences }}
+          TRUNCATED_TABLE: ${{ steps.compare-truncated.outputs.differences }}
+        run: |
+          set -euxo pipefail
+
+          echo "$FULL_TABLE" | grep -Fq '| Commit'
+          echo "$FULL_TABLE" | grep -Fq '| Message'
+
+          for sha in $(git rev-list v6.0.1...v6.0.2); do
+            short="${sha:0:8}"
+            echo "$FULL_TABLE" | grep -Fq "$short"
+          done
+
+          echo "$TRUNCATED_TABLE" | grep -Fq '(truncated)*'
