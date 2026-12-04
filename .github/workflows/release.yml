@@ -45,5 +45,13 @@ jobs:
             exit 0
           fi
           major="$(echo "$tag" | sed -E 's/^(v[0-9]+)\..*/\1/')"
+          # A re-run of an older release run finds that run's tag at HEAD;
+          # never move the major tag back past a newer release.
+          target="$(git rev-parse "${tag}^{commit}")"
+          if current="$(git rev-parse -q --verify "refs/tags/${major}^{commit}")" &&
+            ! git merge-base --is-ancestor "${current}" "${target}"; then
+            echo "${major} is at ${current}, past ${tag}; leaving it."
+            exit 0
+          fi
           git tag -f "$major" "$tag"
           git push -f origin "refs/tags/$major"
